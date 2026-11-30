@@ -189,13 +189,18 @@ function DetalleConMensual() {
     [datosDetalle.registros]
   );
 
-  const totalRegistros = useMemo(
+  const totalRecaudadoRegistros = useMemo(
     () =>
       datosDetalle.registros.reduce(
         (total, registro) => total + Number(registro.recaudo || 0),
         0
-      ) + totalDevuelto,
-    [datosDetalle.registros, totalDevuelto]
+      ),
+    [datosDetalle.registros]
+  );
+
+  const totalARecaudarRegistros = useMemo(
+    () => totalRecaudadoRegistros + totalDevuelto,
+    [totalRecaudadoRegistros, totalDevuelto]
   );
 
   const regresar = () => navigate(-1);
@@ -303,7 +308,7 @@ function DetalleConMensual() {
                     lineHeight: 1.2,
                   }}
                 >
-                  $ {formatoMiles(totalRegistros)}
+                  $ {formatoMiles(totalRecaudadoRegistros || datosDetalle.recaudo)}
                 </Typography>
                 <Typography sx={{ fontSize: 13, color: "#6b7280", mt: 0.5 }}>
                   Total de los pagos incluidos en este detalle
@@ -316,7 +321,11 @@ function DetalleConMensual() {
                     Total a Recaudar
                   </Typography>
                   <Typography sx={{ fontSize: 16, fontWeight: 700, color: "#111827" }}>
-                    $ {formatoMiles(totalRegistros)}
+                    $ {formatoMiles(
+                      totalARecaudarRegistros ||
+                        datosDetalle.totalARecaudar ||
+                        ((datosDetalle.recaudo || 0) + (datosDetalle.totalMercanciaDevuelta || 0))
+                    )}
                   </Typography>
                 </Box>
                 <Box>
@@ -363,7 +372,7 @@ function DetalleConMensual() {
                   "Valor",
                   "Tipo de pago",
                   "Fecha Pago",
-                  "Hora Pago",
+                  // "Hora Pago",
                   "Cliente ID",
                   "Documento",
                   "Nombre y Apellido",
@@ -411,9 +420,9 @@ function DetalleConMensual() {
                     {registro.fecha}
                   </TableCell>
 
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  {/* <TableCell sx={{ whiteSpace: "nowrap" }}>
                     {registro.hora}
-                  </TableCell>
+                  </TableCell> */}
 
                   <TableCell sx={{ whiteSpace: "nowrap" }}>
                     {registro.clienteId}
@@ -457,7 +466,7 @@ function DetalleConMensual() {
               {registrosFiltrados.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={14}
+                    colSpan={13}
                     align="center"
                     sx={{ padding: "30px", color: "#9ca3af" }}
                   >

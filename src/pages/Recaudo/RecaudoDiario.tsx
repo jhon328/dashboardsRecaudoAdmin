@@ -34,11 +34,17 @@ interface Movimiento {
   Monto: number;
   MercanciaDevuelta?: number;
   TotalARecaudar?: number;
+  CupoCredito?: number;
+  TransferenciaBreB?: number;
+  Efectivo?: number;
   Cedula_Usuario: string;
-  TipoRecaudo: "DIGITAL" | "EFECTIVO" | "CORRESPONSAL" | "MICROCREDITO";
+  Usuario?: string;
+  TipoRecaudo?: "DIGITAL" | "EFECTIVO" | "CORRESPONSAL" | "MICROCREDITO" | "CUPO_CREDITO" | "BRE_B";
 }
 
 interface MovimientoAgrupado {
+  usuarioTexto: string;
+  usuarios: Set<string>;
   ruta: string;
   telefono: string;
   facturas: Set<string>;
@@ -48,8 +54,9 @@ interface MovimientoAgrupado {
   totalARecaudar: number;
   totalMercanciaDevuelta: number;
   totalRecaudado: number;
-  totalDigital: number;
-  consignacionesCorresponsal: number;
+  totalCupoCredito: number;
+  totalTransferenciaBreB: number;
+  // consignacionesCorresponsal: number;
   totalEfectivo: number;
   facturaTexto: string;
   placaTexto: string;
@@ -115,6 +122,8 @@ function RecaudoDiario() {
       
       if (!mapa.has(key)) {
         mapa.set(key, {
+          usuarioTexto: "",
+          usuarios: new Set<string>(),
           ruta: mov.NombreRuta || "N/A",
           telefono: mov.TelefonoTransportista || "N/A",
           facturas: new Set<string>(),
@@ -124,8 +133,9 @@ function RecaudoDiario() {
           totalARecaudar: 0,
           totalMercanciaDevuelta: 0,
           totalRecaudado: 0,
-          totalDigital: 0,
-          consignacionesCorresponsal: 0,
+          totalCupoCredito: 0,
+          totalTransferenciaBreB: 0,
+          // consignacionesCorresponsal: 0,
           totalEfectivo: 0,
           facturaTexto: "",
           placaTexto: "",
@@ -134,11 +144,14 @@ function RecaudoDiario() {
       }
 
       const item = mapa.get(key)!;
-      const monto = Number(mov.Monto || 0);
       const devuelto = Number(mov.MercanciaDevuelta || 0);
 
       item.movimientos.push(mov);
       item.totalMercanciaDevuelta += devuelto;
+
+      if (mov.Usuario) {
+        item.usuarios.add(mov.Usuario);
+      }
 
       if (mov.NroFacturaAlpina) {
         item.facturas.add(mov.NroFacturaAlpina);
@@ -152,32 +165,28 @@ function RecaudoDiario() {
         item.planillas.add(mov.Planilla);
       }
 
-      if (mov.TipoRecaudo === "DIGITAL") {
-        item.totalDigital += monto;
-      }
-
-      if (mov.TipoRecaudo === "CORRESPONSAL") {
-        item.consignacionesCorresponsal += monto;
-      }
-
-      if (mov.TipoRecaudo === "EFECTIVO") {
-        item.totalEfectivo += monto;
-      }
-
+      item.totalCupoCredito += Number(mov.CupoCredito || 0);
+      item.totalTransferenciaBreB += Number(mov.TransferenciaBreB || 0);
+      item.totalEfectivo += Number(
+        mov.Efectivo ?? (mov.TipoRecaudo === "EFECTIVO" ? mov.Monto : 0)
+      );
     });
 
     let resultado = Array.from(mapa.values()).map((item) => {
-      // El total recaudado y el total a recaudar son el valor real completo incluyendo pagos y devoluciones (sin restas)
-      const valorTotalReal =
-        item.totalDigital +
-        item.consignacionesCorresponsal +
-        item.totalEfectivo +
-        item.totalMercanciaDevuelta;
+      // El total recaudado es la suma de Cupo Crédito Banco + Transferencia Bre-B + Efectivo
+      // Consignaciones Corresponsal Bancarios queda comentado y ya no se tiene en cuenta
+      const recaudoReal =
+        item.totalCupoCredito +
+        item.totalTransferenciaBreB +
+        item.totalEfectivo;
+
+      const valorTotalARecaudar = recaudoReal + item.totalMercanciaDevuelta;
 
       return {
         ...item,
-        totalRecaudado: valorTotalReal,
-        totalARecaudar: valorTotalReal,
+        usuarioTexto: Array.from(item.usuarios).join(", ") || "carlos.recaudo",
+        totalRecaudado: recaudoReal,
+        totalARecaudar: valorTotalARecaudar,
         facturaTexto:
           Array.from(item.facturas).join(", ") || "N/A",
         placaTexto:
@@ -198,6 +207,7 @@ function RecaudoDiario() {
     if (q) {
       resultado = resultado.filter(
         (item) =>
+          item.usuarioTexto.toLowerCase().includes(q) ||
           item.ruta.toLowerCase().includes(q) ||
           item.telefono.toString().includes(q) ||
           item.placaTexto.toLowerCase().includes(q) ||
@@ -222,17 +232,28 @@ function RecaudoDiario() {
       .reduce((acc, mov) => acc + Number(mov.MercanciaDevuelta || 0), 0);
   }, [movimientosDelDia, rutaSeleccionada]);
 
-  const totalRecaudoDigital = useMemo(() => {
+  const totalCupoCredito = useMemo(() => {
     return movimientosDelDia
       .filter(
         (mov) =>
-          (!rutaSeleccionada ||
-            mov.NombreRuta === rutaSeleccionada) &&
-          mov.TipoRecaudo === "DIGITAL"
+          !rutaSeleccionada ||
+          mov.NombreRuta === rutaSeleccionada
       )
-      .reduce((acc, mov) => acc + Number(mov.Monto || 0), 0);
+      .reduce((acc, mov) => acc + Number(mov.CupoCredito || 0), 0);
   }, [movimientosDelDia, rutaSeleccionada]);
 
+  const totalTransferenciaBreB = useMemo(() => {
+    return movimientosDelDia
+      .filter(
+        (mov) =>
+          !rutaSeleccionada ||
+          mov.NombreRuta === rutaSeleccionada
+      )
+      .reduce((acc, mov) => acc + Number(mov.TransferenciaBreB || 0), 0);
+  }, [movimientosDelDia, rutaSeleccionada]);
+
+  // Consignaciones Corresponsal Bancarios queda comentado y ya no se toma en cuenta
+  /*
   const totalConsignacionesCorresponsal = useMemo(() => {
     return movimientosDelDia
       .filter(
@@ -243,41 +264,42 @@ function RecaudoDiario() {
       )
       .reduce((acc, mov) => acc + Number(mov.Monto || 0), 0);
   }, [movimientosDelDia, rutaSeleccionada]);
+  */
 
   const totalRecaudoEfectivo = useMemo(() => {
     return movimientosDelDia
       .filter(
         (mov) =>
-          (!rutaSeleccionada ||
-            mov.NombreRuta === rutaSeleccionada) &&
-          mov.TipoRecaudo === "EFECTIVO"
+          !rutaSeleccionada ||
+          mov.NombreRuta === rutaSeleccionada
       )
-      .reduce((acc, mov) => acc + Number(mov.Monto || 0), 0);
+      .reduce(
+        (acc, mov) =>
+          acc + Number(mov.Efectivo ?? (mov.TipoRecaudo === "EFECTIVO" ? mov.Monto : 0)),
+        0
+      );
   }, [movimientosDelDia, rutaSeleccionada]);
 
-  // El total recaudado y total a recaudar son el valor real completo incluyendo devoluciones (sin restas)
+  // El total recaudado es la suma de Cupo Crédito Banco + Transferencia Bre-B + Efectivo
   const totalRecaudo = useMemo(() => {
     return (
-      totalRecaudoDigital +
-      totalConsignacionesCorresponsal +
-      totalRecaudoEfectivo +
-      totalMercanciaDevuelta
+      totalCupoCredito +
+      totalTransferenciaBreB +
+      totalRecaudoEfectivo
     );
   }, [
-    totalRecaudoDigital,
-    totalConsignacionesCorresponsal,
+    totalCupoCredito,
+    totalTransferenciaBreB,
     totalRecaudoEfectivo,
-    totalMercanciaDevuelta,
   ]);
 
+  // El total a recaudar incluye lo recaudado más la mercancía devuelta
   const totalARecaudar = useMemo(() => {
-    return totalRecaudo;
-  }, [totalRecaudo]);
+    return totalRecaudo + totalMercanciaDevuelta;
+  }, [totalRecaudo, totalMercanciaDevuelta]);
 
   useEffect(() => {
-    // Datos de ejemplo.
-    // Reemplázalos por los datos reales de tu backend.
-
+    // 2 datos uniformes que concuerdan exactamente con la vista de Conciliación Mensual
     setMovimientosEnlace([
       {
         FechaHoraMovimiento: "2026-09-30T08:15:00",
@@ -286,11 +308,15 @@ function RecaudoDiario() {
         NroFacturaAlpina: "FAC-1001",
         Placa: "ABC123",
         Planilla: "PL-001",
-        TotalARecaudar: 330000,
+        TotalARecaudar: 355000,
         MercanciaDevuelta: 25000,
         Monto: 330000,
+        CupoCredito: 200000,
+        TransferenciaBreB: 130000,
+        Efectivo: 0,
         Cedula_Usuario: "1001001001",
-        TipoRecaudo: "DIGITAL",
+        Usuario: "carlos.recaudo",
+        TipoRecaudo: "CUPO_CREDITO",
       },
       {
         FechaHoraMovimiento: "2026-09-30T09:20:00",
@@ -299,89 +325,15 @@ function RecaudoDiario() {
         NroFacturaAlpina: "FAC-1002",
         Placa: "ABC123",
         Planilla: "PL-001",
-        TotalARecaudar: 120000,
+        TotalARecaudar: 135000,
         MercanciaDevuelta: 15000,
         Monto: 120000,
+        CupoCredito: 0,
+        TransferenciaBreB: 0,
+        Efectivo: 120000,
         Cedula_Usuario: "1001001002",
+        Usuario: "carlos.recaudo",
         TipoRecaudo: "EFECTIVO",
-      },
-      {
-        FechaHoraMovimiento: "2026-09-30T11:45:00",
-        NombreRuta: "Ruta Norte",
-        TelefonoTransportista: "3001234567",
-        NroFacturaAlpina: "FAC-1005",
-        Placa: "ABC123",
-        Planilla: "PL-001",
-        TotalARecaudar: 95000,
-        MercanciaDevuelta: 0,
-        Monto: 95000,
-        Cedula_Usuario: "1001001005",
-        TipoRecaudo: "CORRESPONSAL",
-      },
-      {
-        FechaHoraMovimiento: "2026-09-30T10:30:00",
-        NombreRuta: "Ruta Sur",
-        TelefonoTransportista: "3109876543",
-        NroFacturaAlpina: "FAC-1003",
-        Placa: "XYZ789",
-        Planilla: "PL-002",
-        TotalARecaudar: 220000,
-        MercanciaDevuelta: 20000,
-        Monto: 220000,
-        Cedula_Usuario: "1001001003",
-        TipoRecaudo: "DIGITAL",
-      },
-      {
-        FechaHoraMovimiento: "2026-09-30T14:00:00",
-        NombreRuta: "Ruta Sur",
-        TelefonoTransportista: "3109876543",
-        NroFacturaAlpina: "FAC-1006",
-        Placa: "XYZ789",
-        Planilla: "PL-002",
-        TotalARecaudar: 60000,
-        MercanciaDevuelta: 10000,
-        Monto: 60000,
-        Cedula_Usuario: "1001001006",
-        TipoRecaudo: "CORRESPONSAL",
-      },
-      {
-        FechaHoraMovimiento: "2026-09-30T15:30:00",
-        NombreRuta: "Ruta Sur",
-        TelefonoTransportista: "3109876543",
-        NroFacturaAlpina: "FAC-1007",
-        Placa: "XYZ789",
-        Planilla: "PL-002",
-        TotalARecaudar: 85000,
-        MercanciaDevuelta: 0,
-        Monto: 85000,
-        Cedula_Usuario: "1001001007",
-        TipoRecaudo: "EFECTIVO",
-      },
-      {
-        FechaHoraMovimiento: "2026-09-29T11:00:00",
-        NombreRuta: "Ruta Centro",
-        TelefonoTransportista: "3155555555",
-        NroFacturaAlpina: "FAC-1004",
-        Placa: "DEF456",
-        Planilla: "PL-003",
-        TotalARecaudar: 120000,
-        MercanciaDevuelta: 10000,
-        Monto: 120000,
-        Cedula_Usuario: "1001001004",
-        TipoRecaudo: "EFECTIVO",
-      },
-      {
-        FechaHoraMovimiento: "2026-09-29T16:00:00",
-        NombreRuta: "Ruta Centro",
-        TelefonoTransportista: "3155555555",
-        NroFacturaAlpina: "FAC-1008",
-        Placa: "DEF456",
-        Planilla: "PL-003",
-        TotalARecaudar: 180000,
-        MercanciaDevuelta: 15000,
-        Monto: 180000,
-        Cedula_Usuario: "1001001008",
-        TipoRecaudo: "DIGITAL",
       },
     ]);
   }, []);
@@ -391,16 +343,17 @@ function RecaudoDiario() {
       "detalle_recaudo",
       JSON.stringify({
         fecha: fechaSeleccionada,
+        usuario: item.usuarioTexto,
         ruta: item.ruta,
         telefono: item.telefono,
         factura: item.facturaTexto,
         placa: item.placaTexto,
         planilla: item.planillaTexto,
-        totalARecaudar: item.totalRecaudado,
+        totalARecaudar: item.totalARecaudar,
         totalMercanciaDevuelta: item.totalMercanciaDevuelta,
         total: item.totalRecaudado,
-        totalDigital: item.totalDigital,
-        consignacionesCorresponsal: item.consignacionesCorresponsal,
+        totalCupoCredito: item.totalCupoCredito,
+        totalTransferenciaBreB: item.totalTransferenciaBreB,
         totalEfectivo: item.totalEfectivo,
         movimientos: item.movimientos,
       })
@@ -564,21 +517,30 @@ function RecaudoDiario() {
 
               <Box>
                 <Typography sx={{ fontSize: 12, color: "#6b7280", mb: 0.5 }}>
-                  Digital
+                  Cupo Crédito Banco
                 </Typography>
-                <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#0284c7" }}>
-                  $ {formatoMiles(totalRecaudoDigital)}
+                <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#7c3aed" }}>
+                  $ {formatoMiles(totalCupoCredito)}
                 </Typography>
               </Box>
 
               <Box>
+                <Typography sx={{ fontSize: 12, color: "#6b7280", mb: 0.5 }}>
+                  Transferencia Bre-B
+                </Typography>
+                <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#0284c7" }}>
+                  $ {formatoMiles(totalTransferenciaBreB)}
+                </Typography>
+              </Box>
+
+              {/* <Box>
                 <Typography sx={{ fontSize: 12, color: "#6b7280", mb: 0.5 }}>
                   Corresponsal
                 </Typography>
                 <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#0f766e" }}>
                   $ {formatoMiles(totalConsignacionesCorresponsal)}
                 </Typography>
-              </Box>
+              </Box> */}
 
               <Box>
                 <Typography sx={{ fontSize: 12, color: "#6b7280", mb: 0.5 }}>
@@ -597,7 +559,7 @@ function RecaudoDiario() {
             onChange={(event) =>
               setBusquedaFiltro(event.target.value)
             }
-            placeholder="Buscar por ruta, transportista, teléfono, placa o planilla"
+            placeholder="Buscar por usuario, ruta, transportista, teléfono, placa o planilla"
             size="small"
             slotProps={{
               input: {
@@ -645,6 +607,7 @@ function RecaudoDiario() {
               <TableHead>
                 <TableRow>
                   {[
+                    "Usuario",
                     "Ruta",
                     "Planilla",
                     "Teléfono",
@@ -652,8 +615,9 @@ function RecaudoDiario() {
                     "Total a Recaudar",
                     "Total Mercancía Devuelta",
                     "Total Recaudado",
-                    "Total Recaudo Digital",
-                    "Consignaciones Corresponsal Bancarios",
+                    "Cupo Crédito Banco",
+                    "Transferencia Bre-B",
+                    // "Consignaciones Corresponsal Bancarios",
                     "Total Recaudo Efectivo",
                     "Acciones",
                   ].map((columna) => (
@@ -661,9 +625,17 @@ function RecaudoDiario() {
                       key={columna}
                       sx={{
                         backgroundColor: "#f8fafc",
-                        color: columna === "Ruta" ? "#111827" : "#374151",
+                        color:
+                          columna === "Ruta"
+                            ? "#111827"
+                            : columna === "Usuario"
+                            ? "#3338a0"
+                            : "#374151",
                         fontSize: "13px",
-                        fontWeight: columna === "Ruta" ? 800 : 700,
+                        fontWeight:
+                          columna === "Ruta" || columna === "Usuario"
+                            ? 800
+                            : 700,
                         padding: "12px 16px",
                         borderBottom: "2px solid #e2e8f0",
                         whiteSpace: "nowrap",
@@ -708,6 +680,19 @@ function RecaudoDiario() {
                       },
                     }}
                   >
+                    <TableCell
+                      sx={{
+                        padding: "14px 16px",
+                        borderBottom: "1px solid #f1f5f9",
+                        fontSize: "13.5px",
+                        color: "#3338a0",
+                        fontWeight: 600,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {item.usuarioTexto}
+                    </TableCell>
+
                     <TableCell
                       sx={{
                         padding: "14px 16px",
@@ -802,15 +787,28 @@ function RecaudoDiario() {
                         padding: "14px 16px",
                         borderBottom: "1px solid #f1f5f9",
                         fontSize: "13.5px",
+                        color: "#7c3aed",
+                        fontWeight: 600,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      $ {formatoMiles(item.totalCupoCredito)}
+                    </TableCell>
+
+                    <TableCell
+                      sx={{
+                        padding: "14px 16px",
+                        borderBottom: "1px solid #f1f5f9",
+                        fontSize: "13.5px",
                         color: "#0284c7",
                         fontWeight: 600,
                         whiteSpace: "nowrap",
                       }}
                     >
-                      $ {formatoMiles(item.totalDigital)}
+                      $ {formatoMiles(item.totalTransferenciaBreB)}
                     </TableCell>
 
-                    <TableCell
+                    {/* <TableCell
                       sx={{
                         padding: "14px 16px",
                         borderBottom: "1px solid #f1f5f9",
@@ -821,7 +819,7 @@ function RecaudoDiario() {
                       }}
                     >
                       $ {formatoMiles(item.consignacionesCorresponsal)}
-                    </TableCell>
+                    </TableCell> */}
 
                     <TableCell
                       sx={{
@@ -869,7 +867,7 @@ function RecaudoDiario() {
                 {listaAgrupada.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={11}
+                      colSpan={12}
                       align="center"
                       sx={{
                         padding: "30px",

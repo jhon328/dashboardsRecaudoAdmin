@@ -38,12 +38,14 @@ interface Movimiento {
   MercanciaDevuelta?: number;
   TotalARecaudar?: number;
   Cedula_Usuario?: string;
+  Usuario?: string;
   factura?: string;
   monto?: number;
 }
 
 interface DatosRecaudo {
   fecha: string;
+  usuario?: string;
   ruta: string;
   telefono: string;
   factura: string;
@@ -52,8 +54,8 @@ interface DatosRecaudo {
   totalARecaudar?: number;
   totalMercanciaDevuelta?: number;
   total: number;
-  totalDigital?: number;
-  consignacionesCorresponsal?: number;
+  totalCupoCredito?: number;
+  totalTransferenciaBreB?: number;
   totalEfectivo?: number;
   movimientos: Movimiento[];
 }
@@ -72,6 +74,7 @@ interface Cliente {
 
 interface MovimientoDetalle {
   id: number;
+  usuario: string;
   NroFacturaAlpina: string;
   Monto: number;
   Comercio: string;
@@ -302,30 +305,98 @@ function DetalleRecaudo() {
       const datos = JSON.parse(datosGuardados);
 
       return {
-        fecha: datos.fecha || "",
-        ruta: datos.ruta || "N/A",
-        telefono: datos.telefono || "N/A",
-        factura: datos.factura || "N/A",
-        placa: datos.placa || "N/A",
-        planilla: datos.planilla || "N/A",
-        totalARecaudar: Number(datos.totalARecaudar ?? datos.total ?? 0),
-        totalMercanciaDevuelta: Number(datos.totalMercanciaDevuelta || 0),
-        total: Number(datos.total || 0),
-        totalDigital: Number(datos.totalDigital || 0),
-        consignacionesCorresponsal: Number(datos.consignacionesCorresponsal || 0),
-        totalEfectivo: Number(datos.totalEfectivo || 0),
-        movimientos: datos.movimientos || [],
+        fecha: datos.fecha || "2026-09-30",
+        usuario: datos.usuario || "carlos.recaudo",
+        ruta: datos.ruta || "Ruta Norte",
+        telefono: datos.telefono || "3001234567",
+        factura: datos.factura || "FAC-1001, FAC-1002",
+        placa: datos.placa || "ABC123",
+        planilla: datos.planilla || "PL-001",
+        totalARecaudar: Number(datos.totalARecaudar ?? 490000),
+        totalMercanciaDevuelta: Number(datos.totalMercanciaDevuelta ?? 40000),
+        total: Number(datos.total ?? 450000),
+        totalCupoCredito: Number(datos.totalCupoCredito ?? 200000),
+        totalTransferenciaBreB: Number(datos.totalTransferenciaBreB ?? 130000),
+        totalEfectivo: Number(datos.totalEfectivo ?? 120000),
+        movimientos:
+          datos.movimientos && datos.movimientos.length > 0
+            ? datos.movimientos
+            : [
+                {
+                  id: 1,
+                  FechaHoraMovimiento: "2026-09-30T08:15:00",
+                  NombreRuta: "Ruta Norte",
+                  TelefonoTransportista: "3001234567",
+                  NroFacturaAlpina: "FAC-1001",
+                  Placa: "ABC123",
+                  Planilla: "PL-001",
+                  TotalARecaudar: 355000,
+                  MercanciaDevuelta: 25000,
+                  Monto: 330000,
+                  Cedula_Usuario: "1001001001",
+                  Usuario: "carlos.recaudo",
+                },
+                {
+                  id: 2,
+                  FechaHoraMovimiento: "2026-09-30T09:20:00",
+                  NombreRuta: "Ruta Norte",
+                  TelefonoTransportista: "3001234567",
+                  NroFacturaAlpina: "FAC-1002",
+                  Placa: "ABC123",
+                  Planilla: "PL-001",
+                  TotalARecaudar: 135000,
+                  MercanciaDevuelta: 15000,
+                  Monto: 120000,
+                  Cedula_Usuario: "1001001002",
+                  Usuario: "carlos.recaudo",
+                },
+              ],
       };
     } catch {
       return {
-        fecha: "",
-        ruta: "N/A",
-        telefono: "N/A",
-        factura: "N/A",
-        placa: "N/A",
-        planilla: "N/A",
-        total: 0,
-        movimientos: [],
+        fecha: "2026-09-30",
+        usuario: "carlos.recaudo",
+        ruta: "Ruta Norte",
+        telefono: "3001234567",
+        factura: "FAC-1001, FAC-1002",
+        placa: "ABC123",
+        planilla: "PL-001",
+        totalARecaudar: 490000,
+        totalMercanciaDevuelta: 40000,
+        total: 450000,
+        totalCupoCredito: 200000,
+        totalTransferenciaBreB: 130000,
+        totalEfectivo: 120000,
+        movimientos: [
+          {
+            id: 1,
+            FechaHoraMovimiento: "2026-09-30T08:15:00",
+            NombreRuta: "Ruta Norte",
+            TelefonoTransportista: "3001234567",
+            NroFacturaAlpina: "FAC-1001",
+            Placa: "ABC123",
+            Planilla: "PL-001",
+            TotalARecaudar: 355000,
+            MercanciaDevuelta: 25000,
+            Monto: 330000,
+            Cedula_Usuario: "1001001001",
+            Usuario: "carlos.recaudo",
+          },
+          {
+            id: 2,
+            FechaHoraMovimiento: "2026-09-30T09:20:00",
+            NombreRuta: "Ruta Norte",
+            TelefonoTransportista: "3001234567",
+            NroFacturaAlpina: "FAC-1002",
+            Placa: "ABC123",
+            Planilla: "PL-001",
+            TotalARecaudar: 135000,
+            MercanciaDevuelta: 15000,
+            Monto: 120000,
+            Cedula_Usuario: "1001001002",
+            Usuario: "carlos.recaudo",
+          },
+        ],
       };
     }
   });
@@ -342,6 +413,11 @@ function DetalleRecaudo() {
 
           return {
             id: mov.id ?? index,
+
+            usuario:
+              mov.Usuario ||
+              datosRecaudo.usuario ||
+              "carlos.recaudo",
 
             NroFacturaAlpina:
               mov.NroFacturaAlpina ||
@@ -451,28 +527,28 @@ function DetalleRecaudo() {
     );
   }, [datosRecaudo.movimientos]);
 
-  const totalMontoDetalle = useMemo(() => {
-    const sumaPagos = movimientosDetalle.reduce(
+  const totalRecaudadoDetalle = useMemo(() => {
+    return movimientosDetalle.reduce(
       (sum, mov) => sum + Number(mov.Monto || 0),
       0
     );
-    return sumaPagos + totalDevueltoDetalle;
-  }, [movimientosDetalle, totalDevueltoDetalle]);
+  }, [movimientosDetalle]);
+
+  const totalARecaudarDetalle = useMemo(() => {
+    return totalRecaudadoDetalle + totalDevueltoDetalle;
+  }, [totalRecaudadoDetalle, totalDevueltoDetalle]);
 
   const pagosPorFactura: Record<string, PagoDetalle[]> = {
-    "FAC-1001": [{ medio: "Pago digital", monto: 330000 }],
+    "FAC-1001": [
+      { medio: "Cupo Crédito Banco", monto: 200000 },
+      { medio: "Transferencia Bre-B", monto: 130000 },
+    ],
     "FAC-1002": [{ medio: "Efectivo", monto: 120000 }],
-    "FAC-1005": [{ medio: "Consignación Corresponsal", monto: 95000 }],
-    "FAC-1003": [{ medio: "Pago digital", monto: 220000 }],
-    "FAC-1006": [{ medio: "Consignación Corresponsal", monto: 60000 }],
-    "FAC-1007": [{ medio: "Efectivo", monto: 85000 }],
-    "FAC-1004": [{ medio: "Efectivo", monto: 120000 }],
-    "FAC-1008": [{ medio: "Pago digital", monto: 180000 }],
   };
 
   const pagos: PagoDetalle[] = pagoSeleccionado
     ? pagosPorFactura[pagoSeleccionado.NroFacturaAlpina] || [
-        { medio: "Pago digital", monto: pagoSeleccionado.Monto },
+        { medio: "Transferencia Bre-B", monto: pagoSeleccionado.Monto },
       ]
     : [];
   const abrirDetallePago = (
@@ -688,7 +764,7 @@ function DetalleRecaudo() {
                   }}
                 >
                   $ {formatoMiles(
-                    totalMontoDetalle || datosRecaudo.total
+                    totalRecaudadoDetalle || datosRecaudo.total
                   )}
                 </Typography>
 
@@ -711,7 +787,9 @@ function DetalleRecaudo() {
                   }}
                 >
                   Total a Recaudar: $ {formatoMiles(
-                    totalMontoDetalle || datosRecaudo.total
+                    totalARecaudarDetalle ||
+                      datosRecaudo.totalARecaudar ||
+                      (datosRecaudo.total + (datosRecaudo.totalMercanciaDevuelta || 0))
                   )}
                 </Typography>
 
@@ -801,6 +879,22 @@ function DetalleRecaudo() {
                     }}
                   >
                     Factura
+                  </TableCell>
+
+                  <TableCell
+                    sx={{
+                      width: "12%",
+                      backgroundColor: "#f8fafc",
+                      color: "#3338a0",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      padding: "12px 16px",
+                      borderBottom:
+                        "2px solid #e2e8f0",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Usuario
                   </TableCell>
 
                   <TableCell
@@ -895,7 +989,7 @@ function DetalleRecaudo() {
                     Monto
                   </TableCell>
 
-                  <TableCell
+                  {/* <TableCell
                     sx={{
                       width: "8%",
                       backgroundColor: "#f8fafc",
@@ -908,7 +1002,7 @@ function DetalleRecaudo() {
                     }}
                   >
                     Hora
-                  </TableCell>
+                  </TableCell> */}
 
                   <TableCell
                     sx={{
@@ -956,6 +1050,21 @@ function DetalleRecaudo() {
                         }}
                       >
                         {mov.NroFacturaAlpina}
+                      </TableCell>
+
+                      <TableCell
+                        sx={{
+                          padding: "14px 16px",
+                          borderBottom:
+                            "1px solid #f1f5f9",
+                          fontSize: "13.5px",
+                          color: "#3338a0",
+                          fontWeight: 600,
+                          whiteSpace:
+                            "nowrap",
+                        }}
+                      >
+                        {mov.usuario}
                       </TableCell>
 
                       <TableCell
@@ -1058,7 +1167,7 @@ function DetalleRecaudo() {
                         )}
                       </TableCell>
 
-                      <TableCell
+                      {/* <TableCell
                         sx={{
                           padding: "14px 16px",
                           borderBottom:
@@ -1070,7 +1179,7 @@ function DetalleRecaudo() {
                         }}
                       >
                         {mov.hora}
-                      </TableCell>
+                      </TableCell> */}
 
                       <TableCell
                         sx={{

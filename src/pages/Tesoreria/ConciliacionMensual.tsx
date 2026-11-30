@@ -17,8 +17,8 @@ import {
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import HeaderDis from "../../components/layout/HeaderDis";
 
-type TipoRecaudo = "DIGITAL" | "EFECTIVO" | "CORRESPONSAL" | "MICROCREDITO";
-type FiltroPago = "TODOS" | TipoRecaudo;
+type TipoRecaudo = "CUPO_CREDITO" | "BRE_B" | "EFECTIVO" | "DIGITAL" | "CORRESPONSAL" | "MICROCREDITO";
+type FiltroPago = "TODOS" | "CUPO_CREDITO" | "BRE_B" | "EFECTIVO";
 
 interface RegistroConciliacion {
   id: number;
@@ -28,6 +28,7 @@ interface RegistroConciliacion {
   codigo: string;
   fecha: string;
   hora: string;
+  usuario?: string;
   clienteId: string;
   cedula: string;
   nombres: string;
@@ -41,6 +42,9 @@ interface RegistroConciliacion {
   placa: string;
   transportista: string;
   ruta: string;
+  cupoCredito?: number;
+  transferenciaBreB?: number;
+  efectivo?: number;
   tipoRecaudo: TipoRecaudo;
 }
 
@@ -48,11 +52,12 @@ const datosDemo: RegistroConciliacion[] = [
   {
     id: 1,
     recaudo: 330000,
-    totalARecaudar: 330000,
+    totalARecaudar: 355000,
     mercanciaDevuelta: 25000,
     codigo: "FAC-1001",
     fecha: "30/09/2026",
     hora: "08:15:00",
+    usuario: "carlos.recaudo",
     clienteId: "8100007756",
     cedula: "1001001001",
     nombres: "Carlos",
@@ -66,16 +71,20 @@ const datosDemo: RegistroConciliacion[] = [
     placa: "ABC123",
     transportista: "3001234567",
     ruta: "Ruta Norte",
-    tipoRecaudo: "DIGITAL",
+    cupoCredito: 200000,
+    transferenciaBreB: 130000,
+    efectivo: 0,
+    tipoRecaudo: "CUPO_CREDITO",
   },
   {
     id: 2,
     recaudo: 120000,
-    totalARecaudar: 120000,
+    totalARecaudar: 135000,
     mercanciaDevuelta: 15000,
     codigo: "FAC-1002",
     fecha: "30/09/2026",
     hora: "09:20:00",
+    usuario: "carlos.recaudo",
     clienteId: "8100163222",
     cedula: "1001001002",
     nombres: "María",
@@ -89,155 +98,22 @@ const datosDemo: RegistroConciliacion[] = [
     placa: "ABC123",
     transportista: "3001234567",
     ruta: "Ruta Norte",
+    cupoCredito: 0,
+    transferenciaBreB: 0,
+    efectivo: 120000,
     tipoRecaudo: "EFECTIVO",
-  },
-  {
-    id: 3,
-    recaudo: 220000,
-    totalARecaudar: 220000,
-    mercanciaDevuelta: 20000,
-    codigo: "FAC-1003",
-    fecha: "30/09/2026",
-    hora: "10:30:00",
-    clienteId: "8100004211",
-    cedula: "1001001003",
-    nombres: "Juan",
-    apellidos: "Martínez",
-    comercio: "Tienda San José",
-    departamento: "Valle del Cauca",
-    ciudad: "Palmira",
-    empresa: "SURTIALIMENTOS",
-    codigoProducto: "PL-002",
-    cantidad: 1,
-    placa: "XYZ789",
-    transportista: "3109876543",
-    ruta: "Ruta Sur",
-    tipoRecaudo: "DIGITAL",
-  },
-  {
-    id: 4,
-    recaudo: 120000,
-    totalARecaudar: 120000,
-    mercanciaDevuelta: 10000,
-    codigo: "FAC-1004",
-    fecha: "29/09/2026",
-    hora: "11:00:00",
-    clienteId: "8100009825",
-    cedula: "1001001004",
-    nombres: "Ana",
-    apellidos: "Torres Ramírez",
-    comercio: "Mini Mercado Centro",
-    departamento: "Valle del Cauca",
-    ciudad: "Cali",
-    empresa: "SURTIALIMENTOS",
-    codigoProducto: "PL-003",
-    cantidad: 1,
-    placa: "DEF456",
-    transportista: "3155555555",
-    ruta: "Ruta Centro",
-    tipoRecaudo: "EFECTIVO",
-  },
-  {
-    id: 5,
-    recaudo: 95000,
-    totalARecaudar: 95000,
-    mercanciaDevuelta: 0,
-    codigo: "FAC-1005",
-    fecha: "30/09/2026",
-    hora: "11:45:00",
-    clienteId: "8100009826",
-    cedula: "1001001005",
-    nombres: "Pedro",
-    apellidos: "Ramírez",
-    comercio: "Tienda El Progreso",
-    departamento: "Valle del Cauca",
-    ciudad: "Cali",
-    empresa: "SURTIALIMENTOS",
-    codigoProducto: "PL-004",
-    cantidad: 1,
-    placa: "ABC123",
-    transportista: "3001234567",
-    ruta: "Ruta Norte",
-    tipoRecaudo: "CORRESPONSAL",
-  },
-  {
-    id: 6,
-    recaudo: 60000,
-    totalARecaudar: 60000,
-    mercanciaDevuelta: 10000,
-    codigo: "FAC-1006",
-    fecha: "30/09/2026",
-    hora: "14:00:00",
-    clienteId: "8100009827",
-    cedula: "1001001006",
-    nombres: "Lucía",
-    apellidos: "Castro",
-    comercio: "Granero Central",
-    departamento: "Valle del Cauca",
-    ciudad: "Cali",
-    empresa: "SURTIALIMENTOS",
-    codigoProducto: "PL-002",
-    cantidad: 1,
-    placa: "XYZ789",
-    transportista: "3109876543",
-    ruta: "Ruta Sur",
-    tipoRecaudo: "CORRESPONSAL",
-  },
-  {
-    id: 7,
-    recaudo: 85000,
-    totalARecaudar: 85000,
-    mercanciaDevuelta: 0,
-    codigo: "FAC-1007",
-    fecha: "30/09/2026",
-    hora: "15:30:00",
-    clienteId: "8100009828",
-    cedula: "1001001007",
-    nombres: "Marta",
-    apellidos: "Gómez",
-    comercio: "Super Tienda 29",
-    departamento: "Valle del Cauca",
-    ciudad: "Cali",
-    empresa: "SURTIALIMENTOS",
-    codigoProducto: "PL-002",
-    cantidad: 1,
-    placa: "XYZ789",
-    transportista: "3109876543",
-    ruta: "Ruta Sur",
-    tipoRecaudo: "EFECTIVO",
-  },
-  {
-    id: 8,
-    recaudo: 180000,
-    totalARecaudar: 180000,
-    mercanciaDevuelta: 15000,
-    codigo: "FAC-1008",
-    fecha: "29/09/2026",
-    hora: "16:00:00",
-    clienteId: "8100009829",
-    cedula: "1001001008",
-    nombres: "Roberto",
-    apellidos: "Díaz",
-    comercio: "Autoservicio Sur",
-    departamento: "Valle del Cauca",
-    ciudad: "Cali",
-    empresa: "SURTIALIMENTOS",
-    codigoProducto: "PL-003",
-    cantidad: 1,
-    placa: "DEF456",
-    transportista: "3155555555",
-    ruta: "Ruta Centro",
-    tipoRecaudo: "DIGITAL",
   },
 ];
 
 interface ResumenDiario {
   fecha: string;
+  usuario?: string;
   totalARecaudar: number;
   totalMercanciaDevuelta: number;
   recaudo: number;
-  totalDigital: number;
-  consignacionesCorresponsal: number;
+  totalRecaudado?: number;
+  totalCupoCredito: number;
+  totalTransferenciaBreB: number;
   totalEfectivo: number;
   registros: RegistroConciliacion[];
 }
@@ -273,9 +149,18 @@ function ConciliacionMensual() {
       const coincideMes = `${ano}-${mes}` === mesAnoSeleccionado;
       const coincideDistribuidor =
         fila.empresa === distribuidorSeleccionado;
-      const coincidePago =
-        tipoPagoSeleccionado === "TODOS" ||
-        fila.tipoRecaudo === tipoPagoSeleccionado;
+
+      let coincidePago = true;
+      if (tipoPagoSeleccionado === "CUPO_CREDITO") {
+        coincidePago =
+          (fila.cupoCredito || 0) > 0 || fila.tipoRecaudo === "CUPO_CREDITO";
+      } else if (tipoPagoSeleccionado === "BRE_B") {
+        coincidePago =
+          (fila.transferenciaBreB || 0) > 0 || fila.tipoRecaudo === "BRE_B";
+      } else if (tipoPagoSeleccionado === "EFECTIVO") {
+        coincidePago =
+          (fila.efectivo || 0) > 0 || fila.tipoRecaudo === "EFECTIVO";
+      }
 
       return coincideMes && coincideDistribuidor && coincidePago;
     });
@@ -286,28 +171,25 @@ function ConciliacionMensual() {
       if (!acumulado[fila.fecha]) {
         acumulado[fila.fecha] = {
           fecha: fila.fecha,
+          usuario: fila.usuario || "carlos.recaudo",
           totalARecaudar: 0,
           totalMercanciaDevuelta: 0,
           recaudo: 0,
-          totalDigital: 0,
-          consignacionesCorresponsal: 0,
+          totalCupoCredito: 0,
+          totalTransferenciaBreB: 0,
           totalEfectivo: 0,
           registros: [],
         };
       }
 
-      const monto = Number(fila.recaudo || 0);
       const devuelto = Number(fila.mercanciaDevuelta || 0);
 
       acumulado[fila.fecha].totalMercanciaDevuelta += devuelto;
-
-      if (fila.tipoRecaudo === "DIGITAL") {
-        acumulado[fila.fecha].totalDigital += monto;
-      } else if (fila.tipoRecaudo === "CORRESPONSAL") {
-        acumulado[fila.fecha].consignacionesCorresponsal += monto;
-      } else if (fila.tipoRecaudo === "EFECTIVO") {
-        acumulado[fila.fecha].totalEfectivo += monto;
-      }
+      acumulado[fila.fecha].totalCupoCredito += Number(fila.cupoCredito || 0);
+      acumulado[fila.fecha].totalTransferenciaBreB += Number(fila.transferenciaBreB || 0);
+      acumulado[fila.fecha].totalEfectivo += Number(
+        fila.efectivo ?? (fila.tipoRecaudo === "EFECTIVO" ? fila.recaudo : 0)
+      );
 
       acumulado[fila.fecha].registros.push(fila);
 
@@ -315,21 +197,30 @@ function ConciliacionMensual() {
     }, {});
 
     return Object.values(agrupados).map((item) => {
-      // El total recaudado y total a recaudar son el valor real completo incluyendo devoluciones (sin restas)
+      // El total recaudado es la suma de Cupo Crédito Banco + Transferencia Bre-B + Efectivo
+      // Consignaciones Corresponsal Bancarios queda comentado y ya no se tiene en cuenta
+      const recaudoReal =
+        item.totalCupoCredito +
+        item.totalTransferenciaBreB +
+        item.totalEfectivo;
+
+      const valorTotalARecaudar = recaudoReal + item.totalMercanciaDevuelta;
+
       const valorTotal =
         tipoPagoSeleccionado === "TODOS"
-          ? item.totalDigital +
-            item.consignacionesCorresponsal +
-            item.totalEfectivo +
-            item.totalMercanciaDevuelta
-          : item.totalDigital +
-            item.consignacionesCorresponsal +
-            item.totalEfectivo;
+          ? recaudoReal
+          : tipoPagoSeleccionado === "CUPO_CREDITO"
+            ? item.totalCupoCredito
+            : tipoPagoSeleccionado === "BRE_B"
+              ? item.totalTransferenciaBreB
+              : item.totalEfectivo;
 
       return {
         ...item,
         recaudo: valorTotal,
-        totalARecaudar: valorTotal,
+        totalRecaudado: recaudoReal,
+        totalARecaudar:
+          tipoPagoSeleccionado === "TODOS" ? valorTotalARecaudar : valorTotal,
       };
     }).sort((a, b) =>
       formatearFecha(b.fecha).localeCompare(formatearFecha(a.fecha))
@@ -345,24 +236,27 @@ function ConciliacionMensual() {
     [filas]
   );
 
-  // El campo total a recaudar debe ser igual que el total recaudado
-  const totalMesARecaudar = useMemo(
-    () => totalFiltrado,
-    [totalFiltrado]
-  );
-
   const totalMesMercanciaDevuelta = useMemo(
     () => filas.reduce((total, fila) => total + fila.totalMercanciaDevuelta, 0),
     [filas]
   );
 
-  const totalMesDigital = useMemo(
-    () => filas.reduce((total, fila) => total + fila.totalDigital, 0),
+  // El total a recaudar incluye lo recaudado más la mercancía devuelta
+  const totalMesARecaudar = useMemo(
+    () =>
+      tipoPagoSeleccionado === "TODOS"
+        ? totalFiltrado + totalMesMercanciaDevuelta
+        : totalFiltrado,
+    [totalFiltrado, totalMesMercanciaDevuelta, tipoPagoSeleccionado]
+  );
+
+  const totalMesCupoCredito = useMemo(
+    () => filas.reduce((total, fila) => total + fila.totalCupoCredito, 0),
     [filas]
   );
 
-  const totalMesCorresponsal = useMemo(
-    () => filas.reduce((total, fila) => total + fila.consignacionesCorresponsal, 0),
+  const totalMesTransferenciaBreB = useMemo(
+    () => filas.reduce((total, fila) => total + fila.totalTransferenciaBreB, 0),
     [filas]
   );
 
@@ -378,9 +272,13 @@ function ConciliacionMensual() {
       "detalle-conciliacion-mensual",
       JSON.stringify({
         fecha: fila.fecha,
+        usuario: primerRegistro?.usuario || fila.usuario || "carlos.recaudo",
         recaudo: fila.recaudo,
         totalARecaudar: fila.totalARecaudar,
         totalMercanciaDevuelta: fila.totalMercanciaDevuelta,
+        totalCupoCredito: fila.totalCupoCredito,
+        totalTransferenciaBreB: fila.totalTransferenciaBreB,
+        totalEfectivo: fila.totalEfectivo,
         distribuidor: distribuidorSeleccionado,
         tipoPago: tipoPagoSeleccionado,
         codigo: primerRegistro?.codigo || "N/A",
@@ -463,8 +361,9 @@ function ConciliacionMensual() {
             sx={{ width: { xs: "100%", sm: 260 } }}
           >
             <MenuItem value="TODOS">Todos los pagos</MenuItem>
-            <MenuItem value="DIGITAL">Pagos digitales</MenuItem>
-            <MenuItem value="CORRESPONSAL">Consignaciones corresponsal bancarios</MenuItem>
+            <MenuItem value="CUPO_CREDITO">Cupo Crédito Banco</MenuItem>
+            <MenuItem value="BRE_B">Transferencia Bre-B</MenuItem>
+            {/* <MenuItem value="CORRESPONSAL">Consignaciones corresponsal bancarios</MenuItem> */}
             <MenuItem value="EFECTIVO">Pagos en efectivo</MenuItem>
           </TextField>
         </Box>
