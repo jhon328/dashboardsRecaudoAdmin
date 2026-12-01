@@ -3,61 +3,61 @@ import { useNavigate } from "react-router-dom";
 import "./Login.css";
 
 function Login() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
-    const [usuario, setUsuario] = useState("");
-    const [password, setPassword] = useState("");
-    const [error, setError] = useState("");
+  const [usuario, setUsuario] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-   const iniciarSesion = (event: React.FormEvent<HTMLFormElement>) => {
+  const iniciarSesion = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     setError("");
 
     const usuariosDemo = [
-        {
-            usuario: "admin",
-            password: "123456",
-            rol: "admin",
-        },
-        {
-            usuario: "tesoreria",
-            password: "123456",
-            rol: "tesoreria",
-        },
+      {
+        usuario: "admin",
+        password: "123456",
+        rol: "admin",
+      },
+      {
+        usuario: "tesoreria",
+        password: "123456",
+        rol: "tesoreria",
+      },
     ];
 
     const usuarioEncontrado = usuariosDemo.find(
-        (item) =>
-            item.usuario === usuario &&
-            item.password === password
+      (item) =>
+        item.usuario === usuario &&
+        item.password === password
     );
 
     if (!usuarioEncontrado) {
-        setError("Usuario o contraseña incorrectos.");
-        return;
+      setError("Usuario o contraseña incorrectos.");
+      return;
     }
 
     sessionStorage.setItem("isAuthenticated", "true");
     sessionStorage.setItem(
-        "admin_user",
-        usuarioEncontrado.usuario
+      "admin_user",
+      usuarioEncontrado.usuario
     );
     sessionStorage.setItem(
-        "rol",
-        usuarioEncontrado.rol
+      "rol",
+      usuarioEncontrado.rol
     );
 
     if (usuarioEncontrado.rol === "tesoreria") {
-        navigate("/conciliacion-mensual");
-        return;
+      navigate("/conciliacion-mensual");
+      return;
     }
 
     navigate("/recaudo");
-};
+  };
 
 
-    return (
+  return (
     <div className="login-page">
       <div className="login-card">
 
@@ -124,8 +124,10 @@ function Login() {
         </form>
 
         <div className="demo-credentials">
-          <span>Usuario demo:</span>
+          <span>Usuario demo recaudo diario:</span>
           <strong>admin</strong>
+          <span>Usuario demo tesoreia mensual:</span>
+          <strong>tesoreria</strong>
 
           <span>Contraseña:</span>
           <strong>123456</strong>
