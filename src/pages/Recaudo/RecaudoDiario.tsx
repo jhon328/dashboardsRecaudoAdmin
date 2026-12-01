@@ -107,12 +107,8 @@ function RecaudoDiario() {
   }, [movimientosEnlace, fechaSeleccionada]);
 
   const rutasDisponibles = useMemo(() => {
-    const rutas = movimientosDelDia
-      .map((mov) => mov.NombreRuta)
-      .filter(Boolean);
-
-    return [...new Set(rutas)].sort();
-  }, [movimientosDelDia]);
+    return ["Ruta 1", "Ruta 2", "Ruta 3"];
+  }, []);
 
   const listaAgrupada = useMemo(() => {
     const mapa = new Map<string, MovimientoAgrupado>();
@@ -303,13 +299,13 @@ function RecaudoDiario() {
     setMovimientosEnlace([
       {
         FechaHoraMovimiento: "2026-09-30T08:15:00",
-        NombreRuta: "Ruta Norte",
+        NombreRuta: "Ruta 1",
         TelefonoTransportista: "3001234567",
         NroFacturaAlpina: "FAC-1001",
         Placa: "ABC123",
         Planilla: "PL-001",
-        TotalARecaudar: 355000,
-        MercanciaDevuelta: 25000,
+        TotalARecaudar: 330000,
+        MercanciaDevuelta: 0,
         Monto: 330000,
         CupoCredito: 200000,
         TransferenciaBreB: 130000,
@@ -320,13 +316,13 @@ function RecaudoDiario() {
       },
       {
         FechaHoraMovimiento: "2026-09-30T09:20:00",
-        NombreRuta: "Ruta Norte",
+        NombreRuta: "Ruta 1",
         TelefonoTransportista: "3001234567",
         NroFacturaAlpina: "FAC-1002",
         Placa: "ABC123",
         Planilla: "PL-001",
-        TotalARecaudar: 135000,
-        MercanciaDevuelta: 15000,
+        TotalARecaudar: 120000,
+        MercanciaDevuelta: 0,
         Monto: 120000,
         CupoCredito: 0,
         TransferenciaBreB: 0,

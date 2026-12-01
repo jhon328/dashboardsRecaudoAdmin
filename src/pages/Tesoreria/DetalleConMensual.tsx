@@ -18,7 +18,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import HeaderDis from "../../components/layout/HeaderDis";
 
-type TipoRecaudo = "DIGITAL" | "EFECTIVO" | "MICROCREDITO";
+type TipoRecaudo = "CUPO_CREDITO" | "BRE_B" | "EFECTIVO" | "DIGITAL" | "MICROCREDITO";
 
 interface RegistroDetalle {
   id?: number;
@@ -28,6 +28,7 @@ interface RegistroDetalle {
   codigo: string;
   fecha: string;
   hora: string;
+  usuario?: string;
   clienteId: string;
   cedula: string;
   nombres: string;
@@ -41,6 +42,9 @@ interface RegistroDetalle {
   placa: string;
   transportista: string;
   ruta?: string;
+  cupoCredito?: number;
+  transferenciaBreB?: number;
+  efectivo?: number;
   tipoRecaudo: TipoRecaudo;
 }
 
@@ -114,14 +118,18 @@ const formatearFecha = (fecha: string) => {
 
 const nombreTipoPago = (tipo: string) => {
   switch (tipo) {
+    case "CUPO_CREDITO":
+      return "Cupo Crédito Banco";
+    case "BRE_B":
+      return "Transferencia Bre-B";
     case "DIGITAL":
-      return "Digital";
+      return "Transferencia Bre-B";
     case "EFECTIVO":
       return "Efectivo";
     case "MICROCREDITO":
-      return "Microcrédito";
-    case "CORRESPONSAL":
-      return "Consignación Corresponsal Bancario";
+      return "Cupo Crédito Banco";
+    // case "CORRESPONSAL":
+    //   return "Consignación Corresponsal Bancario";
     default:
       return "Todos";
   }
@@ -162,6 +170,7 @@ function DetalleConMensual() {
     return datosDetalle.registros.filter((registro) =>
       [
         registro.codigo,
+        registro.usuario,
         registro.clienteId,
         registro.cedula,
         registro.nombres,
@@ -369,8 +378,11 @@ function DetalleConMensual() {
               <TableRow>
                 {[
                   "Factura",
+                  "Usuario",
                   "Valor",
-                  "Tipo de pago",
+                  "Cupo Crédito Banco",
+                  "Transferencia Bre-B",
+                  "Efectivo",
                   "Fecha Pago",
                   // "Hora Pago",
                   "Cliente ID",
@@ -387,9 +399,9 @@ function DetalleConMensual() {
                     key={titulo}
                     sx={{
                       backgroundColor: "#f8fafc",
-                      color: "#374151",
+                      color: titulo === "Usuario" ? "#3338a0" : "#374151",
                       fontSize: 13,
-                      fontWeight: 700,
+                      fontWeight: titulo === "Usuario" ? 800 : 700,
                       padding: "12px 16px",
                       borderBottom: "2px solid #e2e8f0",
                       whiteSpace: "nowrap",
@@ -408,12 +420,24 @@ function DetalleConMensual() {
                     {registro.codigo}
                   </TableCell>
 
+                  <TableCell sx={{ color: "#3338a0", fontWeight: 600, whiteSpace: "nowrap" }}>
+                    {registro.usuario || "carlos.recaudo"}
+                  </TableCell>
+
                   <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
                     $ {formatoMiles(registro.recaudo)}
                   </TableCell>
 
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>
-                    {nombreTipoPago(registro.tipoRecaudo)}
+                  <TableCell sx={{ color: "#7c3aed", fontWeight: 600, whiteSpace: "nowrap" }}>
+                    $ {formatoMiles(registro.cupoCredito || 0)}
+                  </TableCell>
+
+                  <TableCell sx={{ color: "#0284c7", fontWeight: 600, whiteSpace: "nowrap" }}>
+                    $ {formatoMiles(registro.transferenciaBreB || 0)}
+                  </TableCell>
+
+                  <TableCell sx={{ color: "#15803d", fontWeight: 600, whiteSpace: "nowrap" }}>
+                    $ {formatoMiles(registro.efectivo ?? (registro.tipoRecaudo === "EFECTIVO" ? registro.recaudo : 0))}
                   </TableCell>
 
                   <TableCell sx={{ whiteSpace: "nowrap" }}>
@@ -466,7 +490,7 @@ function DetalleConMensual() {
               {registrosFiltrados.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={13}
+                    colSpan={16}
                     align="center"
                     sx={{ padding: "30px", color: "#9ca3af" }}
                   >

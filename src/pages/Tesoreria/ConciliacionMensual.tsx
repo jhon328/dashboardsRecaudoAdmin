@@ -52,8 +52,8 @@ const datosDemo: RegistroConciliacion[] = [
   {
     id: 1,
     recaudo: 330000,
-    totalARecaudar: 355000,
-    mercanciaDevuelta: 25000,
+    totalARecaudar: 330000,
+    mercanciaDevuelta: 0,
     codigo: "FAC-1001",
     fecha: "30/09/2026",
     hora: "08:15:00",
@@ -70,7 +70,7 @@ const datosDemo: RegistroConciliacion[] = [
     cantidad: 1,
     placa: "ABC123",
     transportista: "3001234567",
-    ruta: "Ruta Norte",
+    ruta: "Ruta 1",
     cupoCredito: 200000,
     transferenciaBreB: 130000,
     efectivo: 0,
@@ -79,8 +79,8 @@ const datosDemo: RegistroConciliacion[] = [
   {
     id: 2,
     recaudo: 120000,
-    totalARecaudar: 135000,
-    mercanciaDevuelta: 15000,
+    totalARecaudar: 120000,
+    mercanciaDevuelta: 0,
     codigo: "FAC-1002",
     fecha: "30/09/2026",
     hora: "09:20:00",
@@ -97,7 +97,7 @@ const datosDemo: RegistroConciliacion[] = [
     cantidad: 1,
     placa: "ABC123",
     transportista: "3001234567",
-    ruta: "Ruta Norte",
+    ruta: "Ruta 1",
     cupoCredito: 0,
     transferenciaBreB: 0,
     efectivo: 120000,
@@ -445,10 +445,10 @@ function ConciliacionMensual() {
                 <Typography sx={{ fontSize: 13, color: "#6b7280" }}>
                   {tipoPagoSeleccionado === "TODOS"
                     ? "Total recaudado"
-                    : tipoPagoSeleccionado === "DIGITAL"
-                      ? "Total recaudo digital"
-                      : tipoPagoSeleccionado === "CORRESPONSAL"
-                        ? "Total consignaciones corresponsal"
+                    : tipoPagoSeleccionado === "CUPO_CREDITO"
+                      ? "Total Cupo Crédito Banco"
+                      : tipoPagoSeleccionado === "BRE_B"
+                        ? "Total Transferencia Bre-B"
                         : "Total recaudo efectivo"}
                 </Typography>
                 <Typography sx={{ fontSize: 26, fontWeight: 800, color: "#111827" }}>
@@ -476,20 +476,28 @@ function ConciliacionMensual() {
                   </Box>
                   <Box>
                     <Typography sx={{ fontSize: 12, color: "#6b7280" }}>
-                      Digital
+                      Cupo Crédito Banco
                     </Typography>
-                    <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#0284c7" }}>
-                      $ {formatearMiles(totalMesDigital)}
+                    <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#7c3aed" }}>
+                      $ {formatearMiles(totalMesCupoCredito)}
                     </Typography>
                   </Box>
                   <Box>
+                    <Typography sx={{ fontSize: 12, color: "#6b7280" }}>
+                      Transferencia Bre-B
+                    </Typography>
+                    <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#0284c7" }}>
+                      $ {formatearMiles(totalMesTransferenciaBreB)}
+                    </Typography>
+                  </Box>
+                  {/* <Box>
                     <Typography sx={{ fontSize: 12, color: "#6b7280" }}>
                       Corresponsal
                     </Typography>
                     <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#0f766e" }}>
                       $ {formatearMiles(totalMesCorresponsal)}
                     </Typography>
-                  </Box>
+                  </Box> */}
                   <Box>
                     <Typography sx={{ fontSize: 12, color: "#6b7280" }}>
                       Efectivo
@@ -501,10 +509,10 @@ function ConciliacionMensual() {
                 </Box>
               ) : (
                 <Typography sx={{ fontSize: 13, color: "#6b7280", fontWeight: 600 }}>
-                  {tipoPagoSeleccionado === "DIGITAL"
-                    ? "Pagos digitales"
-                    : tipoPagoSeleccionado === "CORRESPONSAL"
-                      ? "Consignaciones corresponsal bancarios"
+                  {tipoPagoSeleccionado === "CUPO_CREDITO"
+                    ? "Cupo Crédito Banco"
+                    : tipoPagoSeleccionado === "BRE_B"
+                      ? "Transferencia Bre-B"
                       : "Pagos en efectivo"}
                 </Typography>
               )}
@@ -518,6 +526,22 @@ function ConciliacionMensual() {
               <Table sx={{ minWidth: 1200 }}>
                 <TableHead>
                   <TableRow>
+                    <TableCell
+                      sx={{
+                        backgroundColor: "#f8fafc",
+                        color: "#3338a0",
+                        fontSize: 13,
+                        fontWeight: 800,
+                        py: 1.5,
+                        whiteSpace: "nowrap",
+                        borderBottom: "2px solid #e2e8f0",
+                        verticalAlign: "bottom",
+                        lineHeight: 1.25,
+                      }}
+                    >
+                      Usuario
+                    </TableCell>
+
                     <TableCell
                       sx={{
                         backgroundColor: "#f8fafc",
@@ -590,7 +614,26 @@ function ConciliacionMensual() {
                     </TableCell>
 
                     {(tipoPagoSeleccionado === "TODOS" ||
-                      tipoPagoSeleccionado === "DIGITAL") && (
+                      tipoPagoSeleccionado === "CUPO_CREDITO") && (
+                      <TableCell
+                        sx={{
+                          backgroundColor: "#f8fafc",
+                          color: "#7c3aed",
+                          fontSize: 13,
+                          fontWeight: 700,
+                          py: 1.5,
+                          whiteSpace: "nowrap",
+                          borderBottom: "2px solid #e2e8f0",
+                          verticalAlign: "bottom",
+                          lineHeight: 1.25,
+                        }}
+                      >
+                        Cupo Crédito Banco
+                      </TableCell>
+                    )}
+
+                    {(tipoPagoSeleccionado === "TODOS" ||
+                      tipoPagoSeleccionado === "BRE_B") && (
                       <TableCell
                         sx={{
                           backgroundColor: "#f8fafc",
@@ -604,11 +647,11 @@ function ConciliacionMensual() {
                           lineHeight: 1.25,
                         }}
                       >
-                        Total Recaudo Digital
+                        Transferencia Bre-B
                       </TableCell>
                     )}
 
-                    {(tipoPagoSeleccionado === "TODOS" ||
+                    {/* {(tipoPagoSeleccionado === "TODOS" ||
                       tipoPagoSeleccionado === "CORRESPONSAL") && (
                       <TableCell
                         sx={{
@@ -632,7 +675,7 @@ function ConciliacionMensual() {
                           </Box>
                         </Box>
                       </TableCell>
-                    )}
+                    )} */}
 
                     {(tipoPagoSeleccionado === "TODOS" ||
                       tipoPagoSeleccionado === "EFECTIVO") && (
@@ -674,6 +717,17 @@ function ConciliacionMensual() {
                 <TableBody>
                   {filas.map((fila) => (
                     <TableRow key={fila.fecha} hover>
+                      <TableCell
+                        sx={{
+                          fontSize: 13.5,
+                          fontWeight: 600,
+                          color: "#3338a0",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {fila.usuario || "carlos.recaudo"}
+                      </TableCell>
+
                       <TableCell sx={{ py: 1.5, whiteSpace: "nowrap" }}>
                         <TextField
                           type="date"
@@ -718,7 +772,21 @@ function ConciliacionMensual() {
                       </TableCell>
 
                       {(tipoPagoSeleccionado === "TODOS" ||
-                        tipoPagoSeleccionado === "DIGITAL") && (
+                        tipoPagoSeleccionado === "CUPO_CREDITO") && (
+                        <TableCell
+                          sx={{
+                            fontSize: 13.5,
+                            fontWeight: 600,
+                            color: "#7c3aed",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          $ {formatearMiles(fila.totalCupoCredito)}
+                        </TableCell>
+                      )}
+
+                      {(tipoPagoSeleccionado === "TODOS" ||
+                        tipoPagoSeleccionado === "BRE_B") && (
                         <TableCell
                           sx={{
                             fontSize: 13.5,
@@ -727,11 +795,11 @@ function ConciliacionMensual() {
                             whiteSpace: "nowrap",
                           }}
                         >
-                          $ {formatearMiles(fila.totalDigital)}
+                          $ {formatearMiles(fila.totalTransferenciaBreB)}
                         </TableCell>
                       )}
 
-                      {(tipoPagoSeleccionado === "TODOS" ||
+                      {/* {(tipoPagoSeleccionado === "TODOS" ||
                         tipoPagoSeleccionado === "CORRESPONSAL") && (
                         <TableCell
                           sx={{
@@ -743,7 +811,7 @@ function ConciliacionMensual() {
                         >
                           $ {formatearMiles(fila.consignacionesCorresponsal)}
                         </TableCell>
-                      )}
+                      )} */}
 
                       {(tipoPagoSeleccionado === "TODOS" ||
                         tipoPagoSeleccionado === "EFECTIVO") && (
