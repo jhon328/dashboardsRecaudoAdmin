@@ -25,6 +25,11 @@ function Login() {
         password: "123456",
         rol: "tesoreria",
       },
+      {
+        usuario: "surtialimentos",
+        password: "123456",
+        rol: "surtialimentos",
+      },
     ];
 
     const usuarioEncontrado = usuariosDemo.find(
@@ -50,6 +55,11 @@ function Login() {
 
     if (usuarioEncontrado.rol === "tesoreria") {
       navigate("/conciliacion-mensual");
+      return;
+    }
+
+    if (usuarioEncontrado.rol === "surtialimentos") {
+      navigate("/conciliacion-surtialimentos");
       return;
     }
 
@@ -128,6 +138,8 @@ function Login() {
           <strong>admin</strong>
           <span>Usuario demo tesoreia mensual:</span>
           <strong>tesoreria</strong>
+          <span>Usuario demo Surtialimentos:</span>
+          <strong>surtialimentos</strong>
 
           <span>Contraseña:</span>
           <strong>123456</strong>

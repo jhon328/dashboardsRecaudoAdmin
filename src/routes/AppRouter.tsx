@@ -47,6 +47,14 @@ function AppRouter() {
         }
       />
       <Route
+        path="/conciliacion-surtialimentos"
+        element={
+          <RutaProtegida>
+            <ConciliacionMensual modoSurtialimentos />
+          </RutaProtegida>
+        }
+      />
+      <Route
         path="/detalle-conciliacion-mensual"
         element={
           <RutaProtegida>

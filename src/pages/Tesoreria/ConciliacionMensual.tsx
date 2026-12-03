@@ -1,10 +1,18 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Alert,
   Box,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
   MenuItem,
   Paper,
+  Snackbar,
   Table,
   TableBody,
   TableCell,
@@ -15,10 +23,24 @@ import {
   Typography,
 } from "@mui/material";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+import CloseIcon from "@mui/icons-material/Close";
 import HeaderDis from "../../components/layout/HeaderDis";
 
 type TipoRecaudo = "CUPO_CREDITO" | "BRE_B" | "EFECTIVO" | "DIGITAL" | "CORRESPONSAL" | "MICROCREDITO";
 type FiltroPago = "TODOS" | "CUPO_CREDITO" | "BRE_B" | "EFECTIVO";
+type DestinoConsignacion = "ALPINA" | "MI_CUENTA";
+
+interface ConciliacionMensualProps {
+  modoSurtialimentos?: boolean;
+}
+
+interface SolicitudConsignacion {
+  tipo: "GENERAL" | "FILA";
+  titulo: string;
+  subtitulo: string;
+  monto: number;
+  fechaKey?: string;
+}
 
 interface RegistroConciliacion {
   id: number;
@@ -129,14 +151,47 @@ const formatearFecha = (fecha: string) => {
   return `${ano}-${mes}-${dia}`;
 };
 
-function ConciliacionMensual() {
+function ConciliacionMensual({ modoSurtialimentos = false }: ConciliacionMensualProps) {
   const navigate = useNavigate();
+  const esSurtialimentos =
+    modoSurtialimentos || sessionStorage.getItem("rol") === "surtialimentos";
 
   const [mesAnoSeleccionado, setMesAnoSeleccionado] = useState("");
   const [distribuidorSeleccionado, setDistribuidorSeleccionado] =
-    useState("");
+    useState(esSurtialimentos ? "SURTIALIMENTOS" : "");
   const [tipoPagoSeleccionado, setTipoPagoSeleccionado] =
     useState<FiltroPago>("TODOS");
+  const [solicitudConsignacion, setSolicitudConsignacion] =
+    useState<SolicitudConsignacion | null>(null);
+  const [consignacionesPorFecha, setConsignacionesPorFecha] =
+    useState<Record<string, DestinoConsignacion>>({});
+  const [consignacionGeneral, setConsignacionGeneral] =
+    useState<DestinoConsignacion | null>(null);
+  const [mensajeConfirmacion, setMensajeConfirmacion] = useState("");
+
+  const confirmarConsignacion = (destino: DestinoConsignacion) => {
+    if (!solicitudConsignacion) return;
+
+    const textoDestino =
+      destino === "ALPINA" ? "Alpina" : "Mi cuenta";
+
+    if (solicitudConsignacion.tipo === "GENERAL") {
+      setConsignacionGeneral(destino);
+    } else if (solicitudConsignacion.fechaKey) {
+      const key = solicitudConsignacion.fechaKey;
+      setConsignacionesPorFecha((prev) => ({
+        ...prev,
+        [key]: destino,
+      }));
+    }
+
+    setMensajeConfirmacion(
+      `Consignación a ${textoDestino} por $ ${formatearMiles(
+        solicitudConsignacion.monto
+      )} registrada correctamente.`
+    );
+    setSolicitudConsignacion(null);
+  };
 
   const filas = useMemo<ResumenDiario[]>(() => {
     if (!mesAnoSeleccionado || !distribuidorSeleccionado) {
@@ -315,7 +370,7 @@ function ConciliacionMensual() {
           component="h1"
           sx={{ fontSize: 24, fontWeight: 800, color: "#000", mb: 3 }}
         >
-          Conciliación Mensual
+          {esSurtialimentos ? "Conciliación Surtialimentos" : "Conciliación Mensual"}
         </Typography>
 
         <Box
@@ -338,17 +393,19 @@ function ConciliacionMensual() {
             sx={{ width: { xs: "100%", sm: 200 } }}
           />
 
-          <TextField
-            select
-            label="Distribuidor"
-            value={distribuidorSeleccionado}
-            onChange={(event) => setDistribuidorSeleccionado(event.target.value)}
-            size="small"
-            sx={{ width: { xs: "100%", sm: 220 } }}
-          >
-            <MenuItem value="SURTIALIMENTOS">SURTIALIMENTOS</MenuItem>
-            <MenuItem value="SUPER80">SUPER80</MenuItem>
-          </TextField>
+          {!esSurtialimentos && (
+            <TextField
+              select
+              label="Distribuidor"
+              value={distribuidorSeleccionado}
+              onChange={(event) => setDistribuidorSeleccionado(event.target.value)}
+              size="small"
+              sx={{ width: { xs: "100%", sm: 220 } }}
+            >
+              <MenuItem value="SURTIALIMENTOS">SURTIALIMENTOS</MenuItem>
+              <MenuItem value="SUPER80">SUPER80</MenuItem>
+            </TextField>
+          )}
 
           <TextField
             select
@@ -515,6 +572,36 @@ function ConciliacionMensual() {
                       ? "Transferencia Bre-B"
                       : "Pagos en efectivo"}
                 </Typography>
+              )}
+
+              {esSurtialimentos && (
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                  {consignacionGeneral && (
+                    <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#15803d" }}>
+                      Consignado a: {consignacionGeneral === "ALPINA" ? "Alpina" : "Mi cuenta"}
+                    </Typography>
+                  )}
+                  <Button
+                    variant="contained"
+                    size="small"
+                    onClick={() =>
+                      setSolicitudConsignacion({
+                        tipo: "GENERAL",
+                        titulo: "Consignar total del mes",
+                        subtitulo: `Mes ${mesAnoSeleccionado} · Total de todas las filas`,
+                        monto: totalFiltrado,
+                      })
+                    }
+                    sx={{
+                      textTransform: "none",
+                      fontWeight: 700,
+                      bgcolor: "#3338a0",
+                      "&:hover": { bgcolor: "#272b7d" },
+                    }}
+                  >
+                    Consignar total mes
+                  </Button>
+                </Box>
               )}
             </Paper>
 
@@ -827,20 +914,49 @@ function ConciliacionMensual() {
                         </TableCell>
                       )}
 
-                      <TableCell>
-                        <Button
-                          variant="text"
-                          onClick={() => verDetalle(fila)}
-                          sx={{
-                            minWidth: "auto",
-                            p: 0,
-                            color: "#00a8e8",
-                            fontSize: 13.5,
-                            textTransform: "none",
-                          }}
-                        >
-                          Ver detalle ({fila.registros.length})
-                        </Button>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                          <Button
+                            variant="text"
+                            onClick={() => verDetalle(fila)}
+                            sx={{
+                              minWidth: "auto",
+                              p: 0,
+                              color: "#00a8e8",
+                              fontSize: 13.5,
+                              textTransform: "none",
+                            }}
+                          >
+                            Ver detalle ({fila.registros.length})
+                          </Button>
+
+                          {esSurtialimentos && (
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              onClick={() =>
+                                setSolicitudConsignacion({
+                                  tipo: "FILA",
+                                  titulo: "Consignar recaudo del día",
+                                  subtitulo: `Fecha ${fila.fecha} · ${fila.registros.length} factura(s)`,
+                                  monto: fila.recaudo,
+                                  fechaKey: fila.fecha,
+                                })
+                              }
+                              sx={{
+                                textTransform: "none",
+                                fontSize: 12.5,
+                                fontWeight: 600,
+                                borderColor: consignacionesPorFecha[fila.fecha] ? "#15803d" : "#3338a0",
+                                color: consignacionesPorFecha[fila.fecha] ? "#15803d" : "#3338a0",
+                              }}
+                            >
+                              {consignacionesPorFecha[fila.fecha]
+                                ? `Consignado (${consignacionesPorFecha[fila.fecha] === "ALPINA" ? "Alpina" : "Mi cuenta"})`
+                                : "Consignar"}
+                            </Button>
+                          )}
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -850,6 +966,122 @@ function ConciliacionMensual() {
           </>
         )}
       </Box>
+
+      <Dialog
+        open={Boolean(solicitudConsignacion)}
+        onClose={() => setSolicitudConsignacion(null)}
+        fullWidth
+        maxWidth="xs"
+        slotProps={{
+          paper: {
+            sx: { borderRadius: 3, m: 2 },
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            pr: 1,
+          }}
+        >
+          <Box>
+            <Typography sx={{ fontSize: 19, fontWeight: 800, color: "#111827" }}>
+              {solicitudConsignacion?.titulo}
+            </Typography>
+            <Typography sx={{ fontSize: 13, color: "#6b7280", mt: 0.25 }}>
+              {solicitudConsignacion?.subtitulo}
+            </Typography>
+          </Box>
+          <IconButton onClick={() => setSolicitudConsignacion(null)} size="small">
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+
+        <Divider />
+
+        <DialogContent sx={{ pt: 2.5 }}>
+          <Paper
+            elevation={0}
+            sx={{
+              backgroundColor: "#f8fafc",
+              borderRadius: 2,
+              p: 2,
+              mb: 2.5,
+              textAlign: "center",
+            }}
+          >
+            <Typography sx={{ fontSize: 12.5, color: "#6b7280", mb: 0.5 }}>
+              Valor a consignar
+            </Typography>
+            <Typography sx={{ fontSize: 28, fontWeight: 800, color: "#111827" }}>
+              $ {formatearMiles(solicitudConsignacion?.monto || 0)}
+            </Typography>
+          </Paper>
+
+          <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: "#374151", mb: 1.5 }}>
+            Seleccione a dónde desea consignar:
+          </Typography>
+
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+            <Button
+              variant="contained"
+              fullWidth
+              onClick={() => confirmarConsignacion("ALPINA")}
+              sx={{
+                py: 1.25,
+                textTransform: "none",
+                fontWeight: 700,
+                bgcolor: "#3338a0",
+                "&:hover": { bgcolor: "#272b7d" },
+              }}
+            >
+              Consignar a Alpina
+            </Button>
+
+            <Button
+              variant="outlined"
+              fullWidth
+              onClick={() => confirmarConsignacion("MI_CUENTA")}
+              sx={{
+                py: 1.25,
+                textTransform: "none",
+                fontWeight: 700,
+                borderColor: "#3338a0",
+                color: "#3338a0",
+              }}
+            >
+              Consignar a mi cuenta
+            </Button>
+          </Box>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setSolicitudConsignacion(null)}
+            sx={{ textTransform: "none", color: "#6b7280" }}
+          >
+            Cancelar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={Boolean(mensajeConfirmacion)}
+        autoHideDuration={4000}
+        onClose={() => setMensajeConfirmacion("")}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={() => setMensajeConfirmacion("")}
+          severity="success"
+          variant="filled"
+          sx={{ width: "100%" }}
+        >
+          {mensajeConfirmacion}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }
